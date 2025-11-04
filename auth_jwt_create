@@ -1,0 +1,41 @@
+# views.py
+from rest_framework_simplejwt.views import TokenObtainPairView
+from rest_framework.response import Response
+from rest_framework import status
+
+class CustomTokenObtainPairView(TokenObtainPairView):
+    def post(self, request, *args, **kwargs):
+        response = super().post(request, *args, **kwargs)
+        data = response.data
+
+        access_token = data.get('access')
+        refresh_token = data.get('refresh')
+
+        # Set cookies (HttpOnly + Secure)
+        response.set_cookie(
+            key='access_token',
+            value=access_token,
+            httponly=True,
+            secure=True,  # True in production (HTTPS)
+            samesite='Lax',
+            max_age=60 * 5,  # 5 minutes for access token
+        )
+        response.set_cookie(
+            key='refresh_token',
+            value=refresh_token,
+            httponly=True,
+            secure=True,
+            samesite='Lax',
+            max_age=60 * 60 * 24 * 7,  # 7 days
+        )
+
+        return response
+
+
+//------------------------------------> in urls.py
+from django.urls import path
+from .views import CustomTokenObtainPairView
+
+urlpatterns = [
+    path('auth/jwt/create/', CustomTokenObtainPairView.as_view(), name='jwt-create'),
+]
